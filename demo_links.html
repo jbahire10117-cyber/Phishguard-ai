@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>PhishGuard AI — Hover & Phishing Test Ground</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #0F172A;
+            color: #F8FAFC;
+            padding: 30px 40px;
+            line-height: 1.6;
+        }
+        h1 { color: #38BDF8; font-size: 26px; margin-bottom: 6px; }
+        p.subtitle { color: #94A3B8; font-size: 14px; margin-bottom: 24px; }
+        .card {
+            background-color: #1E293B;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 5px solid #38BDF8;
+        }
+        .card.risk { border-left-color: #EF4444; }
+        .card.safe { border-left-color: #10B981; }
+        .card h2 { font-size: 18px; margin-top: 0; }
+        .card.risk h2 { color: #EF4444; }
+        .card.safe h2 { color: #10B981; }
+        a {
+            display: inline-block;
+            margin: 6px 0;
+            font-size: 16px;
+            font-weight: bold;
+            text-decoration: underline;
+        }
+        a.safe-link { color: #34D399; }
+        a.risk-link { color: #F87171; }
+        .tip {
+            background-color: #0F172A;
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #CBD5E1;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🛡️ PhishGuard AI — Live Hover Test Page</h1>
+    <p class="subtitle">
+        Move and hover your mouse cursor over any link below. 
+        PhishGuard will detect the link under your cursor and pop up the 
+        <strong>SAFE</strong> or <strong>RISK</strong> alert right on your screen!
+    </p>
+
+    <div class="card safe">
+        <h2>✅ Test Safe & Trusted Links</h2>
+        <p>Hover your cursor over these legitimate links to see the <strong>🛡️ SAFE</strong> popup:</p>
+        <p><a class="safe-link" href="https://www.google.com" target="_blank">Google Search (https://www.google.com)</a></p>
+        <p><a class="safe-link" href="https://www.wikipedia.org" target="_blank">Wikipedia (https://www.wikipedia.org)</a></p>
+        <p><a class="safe-link" href="https://github.com" target="_blank">GitHub (https://github.com)</a></p>
+    </div>
+
+    <div class="card risk">
+        <h2>🚨 Test Fake & Phishing Risk Links</h2>
+        <p>Hover your cursor over these links to see the <strong>🚨 RISK</strong> alert pop up at your cursor:</p>
+        <p><a class="risk-link" href="http://paypal.com.verify-billing.xyz/login.php" target="_blank">Subdomain Phish: PayPal Spoof (paypal.com.verify-billing.xyz)</a></p>
+        <div class="tip">Notice how the attacker disguised 'paypal.com' as a subdomain of '.xyz'</div>
+        
+        <p><a class="risk-link" href="https://www.g00gle.com/account" target="_blank">Homoglyph Attack: Typosquatting (g00gle.com with zeros)</a></p>
+        <div class="tip">Visual character replacement substituting zeroes for the letter 'o'</div>
+
+        <p><a class="risk-link" href="http://192.168.1.55/apple-id-verify/signin.html" target="_blank">Direct IP Hostname Attack (http://192.168.1.55/apple-id-verify)</a></p>
+        <div class="tip">Raw IP address used instead of legitimate domain name</div>
+
+        <p><a class="risk-link" href="https://freeprize.top/update.exe" target="_blank">Malicious Payload: Dangerous .exe File (freeprize.top/update.exe)</a></p>
+        <div class="tip">Direct executable download combined with disposable .top domain</div>
+    </div>
+</body>
+</html>

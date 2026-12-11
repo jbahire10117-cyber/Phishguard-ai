@@ -1,0 +1,13 @@
+{
+    "background_guard_enabled": true,
+    "clipboard_sentinel_enabled": true,
+    "hover_inspector_enabled": true,
+    "play_sound_alert": true,
+    "hover_dwell_time_ms": 300,
+    "popup_duration_sec": 6,
+    "show_popup_for_safe_urls": true,
+    "resolve_shorteners": true,
+    "theme": "dark",
+    "custom_whitelist": [],
+    "custom_blacklist": []
+}
