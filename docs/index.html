@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PhishGuard AI: Phishing URL Scanner</title>
+<style>
+body{font-family:system-ui,"Segoe UI",sans-serif;background:#0F172A;color:#F8FAFC;max-width:720px;margin:0 auto;padding:32px 16px;line-height:1.5}
+h1{color:#38BDF8;margin:0 0 4px}p.sub,.note{color:#94A3B8}
+form{display:flex;gap:8px;flex-wrap:wrap}
+input{flex:1;min-width:220px;padding:12px;border-radius:8px;border:1px solid #334155;background:#1E293B;color:#F8FAFC;font-size:15px}
+button{padding:10px 16px;border:0;border-radius:8px;background:#2563EB;color:#fff;cursor:pointer;font-weight:600}
+.samples{margin:12px 0;display:flex;gap:6px;flex-wrap:wrap}.samples button{background:#334155;font-size:12px;padding:6px 10px}
+#out{background:#1E293B;border-radius:10px;padding:20px;border-left:6px solid #334155;overflow-wrap:anywhere}
+.note{font-size:13px}
+</style>
+</head>
+<body>
+<h1>🛡️ PhishGuard AI</h1>
+<p class="sub">Paste a link or an SMS/email message to check it for phishing signs.</p>
+<form id="f"><input id="u" placeholder="https://example.com" aria-label="URL or message"><button>Analyze</button></form>
+<div class="samples" id="s"></div>
+<div id="out" hidden></div>
+<p class="note">Browser demo of the rule-based scanner. Links are checked on your device and never opened. DNS lookup, short-link expansion, hover and clipboard protection are only in the Windows desktop app. A low score does not guarantee a link is safe.</p>
+<script>
+const C={"TOP_BRANDS": {"google": ["google.com", "accounts.google.com", "drive.google.com", "gmail.com"], "microsoft": ["microsoft.com", "login.microsoftonline.com", "office.com", "live.com", "outlook.com"], "apple": ["apple.com", "icloud.com", "appleid.apple.com"], "paypal": ["paypal.com"], "amazon": ["amazon.com", "amazon.co.uk", "amazon.de", "amazon.in"], "netflix": ["netflix.com"], "facebook": ["facebook.com", "fb.com", "meta.com"], "instagram": ["instagram.com"], "twitter": ["twitter.com", "x.com"], "linkedin": ["linkedin.com"], "chase": ["chase.com"], "wellsfargo": ["wellsfargo.com"], "bankofamerica": ["bankofamerica.com"], "citibank": ["citi.com", "citibank.com"], "hsbc": ["hsbc.com"], "barclays": ["barclays.co.uk", "barclays.com"], "binance": ["binance.com"], "coinbase": ["coinbase.com"], "metamask": ["metamask.io"], "steam": ["steampowered.com", "steamcommunity.com"], "roblox": ["roblox.com"], "whatsapp": ["whatsapp.com", "web.whatsapp.com"], "telegram": ["telegram.org", "t.me"], "discord": ["discord.com", "discord.gg"], "dropbox": ["dropbox.com"], "adobe": ["adobe.com"], "dhl": ["dhl.com"], "fedex": ["fedex.com"], "usps": ["usps.com"], "ups": ["ups.com"], "ebay": ["ebay.com"], "spotify": ["spotify.com"], "yahoo": ["yahoo.com", "mail.yahoo.com"]}, "SUSPICIOUS_TLDS": ["accountant", "bid", "boats", "buzz", "cam", "cf", "cfd", "click", "club", "country", "cricket", "date", "download", "faith", "fit", "ga", "gq", "icu", "link", "live", "loan", "ml", "mobi", "monster", "mov", "party", "press", "racing", "rest", "review", "sbs", "science", "shop", "space", "stream", "surf", "tk", "top", "trade", "uno", "vip", "webcam", "win", "work", "xyz", "zip"], "TRUSTED_TLDS": ["ac.uk", "edu", "gov", "gov.in", "gov.uk", "mil", "nic.in"], "URL_SHORTENERS": ["adf.ly", "bit.ly", "buff.ly", "clck.ru", "cutt.ly", "is.gd", "lnkd.in", "ow.ly", "qr.ae", "rebrand.ly", "s.id", "shorte.st", "shorturl.at", "soo.gd", "t.co", "tiny.cc", "tinyurl.com", "trib.al", "v.gd"], "PHISHING_KEYWORDS": ["login", "signin", "sign-in", "log-in", "verify", "verification", "secure", "security", "update", "banking", "wallet", "kyc", "account", "recover", "recovery", "password", "authenticate", "auth", "confirm", "confirmation", "urgent", "alert", "suspended", "unusual", "refund", "invoice", "support", "billing", "gift", "bonus", "claim", "free", "winner", "lottery", "prize", "crypto", "airdrop", "reset", "deactivation", "validate", "customer-service", "webmail", "portal", "otp", "passcode", "credit-card", "re-activate"], "DANGEROUS_EXTENSIONS": [".exe", ".scr", ".bat", ".vbs", ".iso", ".zip", ".apk", ".dmg", ".hta", ".ps1", ".rar", ".7z", ".cmd", ".jar", ".msi", ".dll", ".reg"], "DEFAULT_WHITELIST": ["google.com", "youtube.com", "microsoft.com", "apple.com", "amazon.com", "wikipedia.org", "github.com", "gitlab.com", "stackoverflow.com", "linkedin.com", "reddit.com", "netflix.com", "paypal.com", "chase.com", "yahoo.com", "duckduckgo.com", "cloudflare.com", "zoom.us", "dropbox.com", "spotify.com", "slack.com", "notion.so", "figma.com", "canva.com", "whatsapp.com", "telegram.org", "instagram.com", "facebook.com", "x.com"], "DEFAULT_BLACKLIST": ["login-apple-security.com", "paypal-verify-account.xyz", "wellsfarg0-online.com", "netflix-update-billing.top", "google-docs-drive-auth.club", "secure-chase-banking-alert.cam"], "HOMOGLYPH_REPLACEMENTS": {"0": "o", "1": "l", "3": "e", "4": "a", "5": "s", "8": "b", "@": "a", "$": "s", "vv": "w", "rn": "m", "cl": "d"}, "CYRILLIC_LOOKALIKES": {"\u0430": "a", "\u0441": "c", "\u0435": "e", "\u0456": "i", "\u0458": "j", "\u043e": "o", "\u0440": "p", "\u0455": "s", "\u0443": "y", "\u0445": "x", "\u045d": "i"}};
+const URL_RE=/(?:https?:\/\/|ftp:\/\/|www\.)[^\s<>"'’`]+|(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(?::\d+)?(?:\/[^\s<>"'’`]*)?|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63})(?::\d+)?(?:\/[^\s<>"'’`]*)?/gi;
+const IP_RE=/^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
+const MULTI=["co.uk","gov.uk","ac.uk","org.uk","co.in","gov.in","nic.in","ac.in","org.in","net.in","com.au","co.jp","com.br","co.za","co.nz","com.sg"];
+function extract(t){const out=[];for(let m of (t.trim().match(URL_RE)||[])){m=m.replace(/[.,;:!?)'"]+$/,"");if(m.length<4)continue;if(m[0]==="v"&&/^\d+$/.test(m.slice(1).replace(/\./g,"")))continue;if(!out.includes(m))out.push(m);}return out;}
+function norm(t){let r="",i=0;const H=C.HOMOGLYPH_REPLACEMENTS,Y=C.CYRILLIC_LOOKALIKES;while(i<t.length){const p=t.slice(i,i+2).toLowerCase();if(p.length===2&&H[p]){r+=H[p];i+=2;continue;}const ch=t[i],l=ch.toLowerCase();r+=Y[ch]||H[l]||l;i++;}return r;}
+function lev(a,b){let prev=[...Array(b.length+1).keys()];for(let i=0;i<a.length;i++){const cur=[i+1];for(let j=0;j<b.length;j++)cur.push(Math.min(prev[j+1]+1,cur[j]+1,prev[j]+(a[i]!==b[j])));prev=cur;}return prev[b.length];}
+function analyze(raw){
+ let target=raw.trim();const ex=extract(target);if(ex.length)target=ex[0];
+ const full=target.includes("://")?target:"http://"+target;
+ const m=full.match(/^([^:]+):\/\/([^\/?#]*)([^?#]*)(?:\?([^#]*))?/)||["","http","","",""];
+ const scheme=m[1].toLowerCase(),path=m[3]||"",query=m[4]||"";
+ const hp=m[2].slice(m[2].lastIndexOf("@")+1);
+ const pm=hp.match(/:(\d+)$/),port=pm?Number(pm[1]):0;
+ const host=hp.replace(/:\d*$/,"").toLowerCase();
+ const isIP=IP_RE.test(host);
+ let sub="",dom=host,suf="";
+ const parts=host.split(".");
+ if(!isIP&&parts.length>1){const n=MULTI.includes(parts.slice(-2).join("."))?2:1;suf=parts.slice(-n).join(".");dom=parts[parts.length-n-1]||"";sub=parts.slice(0,Math.max(0,parts.length-n-1)).join(".");}
+ const reg=suf?dom+"."+suf:dom;
+ let score=0,white=false,black=false;const why=[];
+ const add=(n,t)=>{score+=n;why.push(t);};
+ const dangerous=C.DANGEROUS_EXTENSIONS.find(e=>path.toLowerCase().endsWith(e));
+ if(C.DEFAULT_BLACKLIST.includes(reg)||C.DEFAULT_BLACKLIST.includes(host)){black=true;score=100;why.push("Known malicious domain (blacklist).");}
+ if(C.DEFAULT_WHITELIST.includes(reg)||C.DEFAULT_WHITELIST.includes(host)){white=true;if(!dangerous){score=0;why.push(`Trusted domain: '${reg}' is on the whitelist.`);}}
+ if(isIP)add(45,"Raw IP address used instead of a domain name.");
+ if(C.URL_SHORTENERS.includes(reg)||C.URL_SHORTENERS.includes(host))add(20,"URL shortener hides the real destination.");
+ if(host.startsWith("xn--")||host.includes(".xn--"))add(55,"Punycode domain may be imitating another site.");
+ if([...host].some(c=>c in C.CYRILLIC_LOOKALIKES))add(60,"Domain contains lookalike Cyrillic characters.");
+ let typo=false;const nd=norm(dom);
+ for(const [b,legit] of Object.entries(C.TOP_BRANDS)){
+  if(legit.includes(reg)||legit.includes(host))continue;
+  if(nd===b&&dom!==b){add(65,`Typosquatting: '${dom}' mimics ${b.toUpperCase()}.`);typo=true;break;}
+  const d=lev(dom,b);
+  if(d>0&&d<=2&&b.length>=5&&dom.length>=4){add(50,`'${dom}' is 1-2 characters off from ${b.toUpperCase()}.`);typo=true;break;}
+ }
+ for(const [b,legit] of Object.entries(C.TOP_BRANDS)){
+  if(legit.includes(reg))continue;
+  if(sub.includes(b)){add(45,`${b.toUpperCase()} appears in the subdomain, but the real domain is '${reg}'.`);break;}
+  if(dom.includes(b)&&!typo){add(40,`Brand name ${b.toUpperCase()} inside unverified domain '${reg}'.`);break;}
+ }
+ if(C.SUSPICIOUS_TLDS.includes(suf))add(25,`High-risk domain ending (.${suf}).`);
+ else if(C.TRUSTED_TLDS.includes(suf)){score=Math.max(0,score-20);why.push(`Regulated domain ending (.${suf}) lowers risk.`);}
+ if(full.includes("@"))add(45,"'@' symbol can hide the real destination.");
+ const pq=(path+"?"+query).toLowerCase();
+ const kw=C.PHISHING_KEYWORDS.filter(k=>pq.includes(k)||sub.includes(k));
+ if(kw.length&&!white)add(Math.min(35,kw.length*12),`Sensitive keywords: ${kw.slice(0,5).join(", ")}.`);
+ if(dangerous)add(50,`Link downloads a risky file type (${dangerous}).`);
+ const levels=sub.split(".").filter(Boolean).length;
+ if(levels>=3)add(20,`Unusually deep subdomains (${levels} levels).`);
+ if(full.length>120)add(15,"Unusually long URL.");
+ if(port&&![80,443,8080].includes(port))add(25,`Non-standard port (:${port}).`);
+ if(scheme==="http"&&!isIP&&(kw.length||score>20))add(15,"Unencrypted HTTP connection.");
+ if(white&&!black)score=0;
+ score=Math.min(100,Math.max(0,score));
+ if(!why.length)why.push("No warning signs found by these rules.");
+ return {url:target,domain:reg,score,why};
+}
+if(typeof document!=="undefined"){
+ const $=id=>document.getElementById(id);
+ const el=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e;};
+ const run=()=>{const v=$("u").value.trim();if(!v)return;const o=$("out");o.hidden=false;
+  if(!extract(v).length){o.style.borderLeftColor="#334155";o.replaceChildren(el("p","No link found. Paste a full web address."));return;}
+  const r=analyze(v);
+  const [label,col]=r.score>=65?["Phishing / fake","#EF4444"]:r.score>=25?["Suspicious","#F59E0B"]:["Likely safe","#10B981"];
+  o.style.borderLeftColor=col;const h=el("h2",`${label}: ${r.score}/100`);h.style.color=col;h.style.marginTop=0;
+  const ul=document.createElement("ul");r.why.forEach(w=>ul.append(el("li",w)));
+  o.replaceChildren(h,el("p",r.url),el("p","Registered domain: "+r.domain),ul);};
+ $("f").onsubmit=e=>{e.preventDefault();run();};
+ [["Safe","https://www.google.com"],["Lookalike","https://www.g00gle.com/search"],["Subdomain trick","http://paypal.com.verify-billing.xyz/login.php"],["IP address","http://192.168.1.55/bank-auth/"],["SMS scam","Your package is held! Click http://dhl-express-tracking.club/claim to pay."]]
+ .forEach(([n,v])=>{const b=el("button",n);b.type="button";b.onclick=()=>{$("u").value=v;run();};$("s").append(b);});
+}
+</script>
+</body>
+</html>
